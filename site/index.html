@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smooth Surfaces Built from One Tile</title>
+<meta name="description" content="Work sample for the PhD scholarship in Mathematics at DTU Compute (project Smooth Tileable Surfaces): four smooth surfaces tiled by rigid copies of one tile, a numerical check of tangent continuity along every shared edge, and a numerical verification of the Gauss–Bonnet count for tileable surfaces.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script src="plots.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f7fb; --surface: #ffffff; --surface-2: #eef1f7; --text: #121826; --muted: #5b6577;
+  --border: #dde2ec; --accent: #0f7b6c; --accent-2: #d1495b; --accent-3: #5b4fc4; --accent-4: #e09f3e;
+  --grid: rgba(18,24,38,.08); --shadow: 0 10px 30px rgba(18,24,38,.07);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0f19; --surface: #121826; --surface-2: #1a2233; --text: #e8ecf4; --muted: #9aa5b8;
+  --border: #263046; --accent: #3ccfb4; --accent-2: #ff6b7d; --accent-3: #9d8cff; --accent-4: #ffb703;
+  --grid: rgba(232,236,244,.08); --shadow: 0 10px 30px rgba(0,0,0,.35);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 Inter, system-ui, sans-serif; }
+a { color: var(--accent); }
+code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .9em; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+.katex { font-size: 1.02em; }
+
+nav { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(10px); background: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid var(--border); }
+nav .wrap { display: flex; align-items: center; gap: 14px; height: 56px; white-space: nowrap; }
+nav .brand { font-weight: 700; letter-spacing: .02em; }
+nav .links { display: flex; gap: 16px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; justify-content: safe flex-end; }
+nav .links::-webkit-scrollbar { display: none; }
+nav a { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
+nav a:hover { color: var(--text); }
+#view button, #layout button { padding: 4px 10px; }
+#theme { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: 13px; }
+
+.rootfig { display: none; margin: 0; }
+.rootfig a { display: block; }
+.rootfig img { display: block; width: 100%; max-width: 560px; margin: 0 auto; height: auto; background: #fff; border-radius: 10px; border: 1px solid var(--border); padding: 8px; }
+.rootfig figcaption { font-size: 12.5px; color: var(--muted); margin-top: 6px; text-align: center; }
+body.root-mode .rootfig.has { display: block; }
+body.root-mode .plot.has-root, body.root-mode .live-only { display: none; }
+.figlist { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.figlist a { font-size: 13px; text-decoration: none; border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; color: var(--text); background: var(--surface-2); }
+
+header.hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--border); }
+#wave { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .9; }
+.hero .wrap { position: relative; padding: 88px 16px 72px; }
+.eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; color: var(--accent); font-weight: 600; }
+h1 { font-size: clamp(32px, 6vw, 54px); line-height: 1.06; margin: 12px 0 16px; max-width: 760px; }
+.lead { font-size: 18px; color: var(--muted); max-width: 680px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 32px; max-width: 900px; }
+.kpi { background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow); }
+.kpi b { display: block; font-size: 22px; font-family: "JetBrains Mono", monospace; }
+.kpi span { color: var(--muted); font-size: 13px; }
+
+section { padding: 72px 0 24px; scroll-margin-top: 56px; }
+.sec-head { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+.tag { font-family: "JetBrains Mono", monospace; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+h2 { font-size: clamp(24px, 3.4vw, 34px); margin: 0; }
+.task { margin: 14px 0 22px; padding: 12px 16px; border-left: 3px solid var(--accent-3); background: var(--surface-2); border-radius: 0 10px 10px 0; color: var(--muted); font-size: 15px; }
+.task b { color: var(--text); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); min-width: 0; }
+.card.wide { grid-column: 1 / -1; }
+.card h3 { margin: 0 0 6px; font-size: 16px; }
+.card p { margin: 0 0 10px; color: var(--muted); font-size: 14.5px; }
+.plot { width: 100%; height: 360px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 6px 0 4px; font-size: 14px; }
+.seg { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.seg button { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.seg button.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 0; }
+.stat { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+.stat b { display: block; font-family: "JetBrains Mono", monospace; font-size: 17px; }
+.stat span { font-size: 12.5px; color: var(--muted); }
+ul.bul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 14.5px; }
+ul.bul li { margin: 4px 0; }
+ul.bul b { color: var(--text); }
+.evidence { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.evidence a { font-size: 13px; text-decoration: none; border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; color: var(--text); background: var(--surface-2); }
+.tblwrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.plot.tall { height: 300px; }
+.plot.big { height: 460px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 12.5px; letter-spacing: .02em; }
+td.num { font-family: "JetBrains Mono", monospace; text-align: right; white-space: nowrap; }
+td.ref { font-size: 13px; color: var(--muted); }
+.note { font-size: 13px; color: var(--muted); }
+pre { background: var(--surface-2); border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 12.5px; }
+footer { border-top: 1px solid var(--border); margin-top: 72px; padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
+.reveal { opacity: 0; transform: translateY(16px); transition: opacity .6s ease, transform .6s ease; }
+.reveal.in { opacity: 1; transform: none; }
+@media (max-width: 700px) {
+  nav .wrap { flex-wrap: wrap; height: auto; padding-top: 8px; padding-bottom: 8px; row-gap: 6px; }
+  nav .brand { margin-right: auto; }
+  nav .links { order: 3; flex-basis: 100%; justify-content: flex-start; }
+  section { scroll-margin-top: 124px; }
+  #wave { position: relative; display: block; height: 220px; }
+  .hero .wrap { padding: 4px 16px 48px; }
+  .lead { font-size: 16px; }
+  .plot { height: 320px; }
+}
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
+h1 { max-width: 600px; font-size: clamp(30px, 5vw, 46px); }
+.lead { max-width: 600px; }
+.viewer { position: relative; height: 480px; border-radius: 12px; background: var(--surface-2); overflow: hidden; cursor: grab; }
+.viewer canvas { display: block; width: 100%; height: 100%; }
+body.root-mode .viewer.has-root { display: none; }
+@media (max-width: 700px) { .viewer { height: 360px; } }
+</style>
+</head>
+<body>
+<nav>
+  <div class="wrap">
+    <span class="brand">Tileable surfaces</span>
+    <div class="links"><a href="#scope">Scope</a><a href="#A">A · Surfaces</a><a href="#B">B · Edges</a><a href="#C">C · Curvature</a><a href="#evidence">Evidence</a></div>
+    <span class="seg" id="layout" role="group" aria-label="Page layout"><button class="on" aria-current="page">Web</button><button data-href="paper.html">Paper</button></span>
+    <span class="seg" id="view" role="group" aria-label="Figure style"><button data-v="live" class="on">Interactive</button><button data-v="root">PDF</button></span>
+    <button id="theme" type="button" aria-label="Toggle colour theme">◐</button>
+  </div>
+</nav>
+
+<header class="hero">
+  <canvas id="wave" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow">Work sample · PhD application · DTU Compute, job 8647</div>
+    <h1>Smooth surfaces built from rigid copies of one tile, constructed and checked numerically.</h1>
+    <p class="lead">I prepared this study for the evaluation of my application to the
+      <a href="https://efzu.fa.em2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/8647/" target="_blank" rel="noopener">PhD scholarship in Mathematics at DTU Compute</a> (project Smooth Tileable Surfaces).
+      The project develops the theory of smooth surfaces that decompose into many copies of a few prototiles, and methods to generate them.
+      Here I generate <span data-k="S.nsurf"></span> such surfaces from the definitions of the paper that introduced them [1], check numerically that their tiles meet with a common tangent plane,
+      and verify the paper's Gauss–Bonnet count on each. It contains no new theorem. Every number on this page comes from the code in the linked repository.
+      <b>PDF</b> in the top bar shows the publication figures instead of the interactive views.</p>
+    <div class="kpis" id="kpis"></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="scope" class="reveal">
+  <div class="sec-head"><span class="tag">0</span><h2>Purpose and scope</h2></div>
+  <div class="task"><b>For the evaluators.</b> The call lists three tasks: (a) classifying generic subclasses of smooth tileable surfaces, (b) establishing their relations with
+    graph theory and polyhedral theory, and (c) developing methods for geometrically controlled generation of many examples. Tasks (a) and (b) are proofs, and I do not attempt
+    them here. This study is about (c) and about checking by computation two statements of [1]: that the tiles fit together tangent-continuously (Definition 1), and that the
+    Gauss curvature integrated over one tile equals $2\pi\chi/m$ on a compact surface of Euler characteristic $\chi$ with $m$ tiles (Theorem 3). I am a physicist; the aim is to
+    show the computational side built, tested and understood, and to be exact about what a computation does and does not establish.</div>
+  <div class="grid2">
+    <div class="card">
+      <h3>The tasks of the call and where each is addressed</h3>
+      <div class="tblwrap"><table>
+        <tr><th>Task in the call</th><th>Module</th></tr>
+        <tr><td>(c) Develop methods for geometrically controlled generation of many examples of these surfaces</td><td><a href="#A">A</a></td></tr>
+        <tr><td>Investigate theoretical properties of tileable surfaces: here, two known properties checked numerically</td><td><a href="#B">B</a>, <a href="#C">C</a></td></tr>
+        <tr><td>(b) Relations with graph theory and polyhedral theory: here, only the graph of each tiling is computed</td><td><a href="#A">A</a></td></tr>
+        <tr><td>(a) Classify generic subclasses of these surfaces</td><td>not attempted</td></tr>
+      </table></div>
+      <p class="note" style="margin-top:8px">Task wording from the call; the split into modules is mine.</p>
+    </div>
+    <div class="card">
+      <h3>Built for this study</h3>
+      <ul class="bul">
+        <li>A small library in which a tile is a symbolic map from the unit square to space, so that every derivative is exact, with curved edges set by transfinite interpolation [5].</li>
+        <li>Four surfaces, each with its group of rigid motions and the list of which side of the tile is glued to which.</li>
+        <li>Three checks: position and normal along every shared edge; the integral of the Gauss curvature by quadrature and, independently, the area of the Gauss map; the topology of the assembled tiling.</li>
+        <li>A negative control for the edge check: a tile whose boundary is unchanged but whose tangent planes along it are not.</li>
+        <li><span data-k="S.ntests"></span> unit tests run in CI on every push. The code was written with an AI assistant under my direction; the tests and the checks in the table below decide what stays.</li>
+      </ul>
+    </div>
+    <div class="card wide">
+      <h3>Checks against independent results</h3>
+      <div class="tblwrap"><table id="cmp-table"><tr><th>Quantity</th><th>This study</th><th>Reference</th></tr></table></div>
+      <p class="note" style="margin-top:8px">Lengths are in units of the surface size (lattice period 1, radii of order 1); curvature integrals are in radians.</p>
+    </div>
+    <div class="card">
+      <h3>How each step would grow in the PhD</h3>
+      <ul class="bul">
+        <li><b>Generation:</b> from surfaces fixed by a symmetry group to tiles found by solving the matching conditions on the boundary, including tiles with more than three edges and sets of several prototiles, which [1] leaves unexplored.</li>
+        <li><b>Question 1 of the project page [2]:</b> a program that adds layers of copies around an admissible tile and reports whether the patch closes up, continues or fails.</li>
+        <li><b>Question 2:</b> searching numerically for a smoothing of a given monohedral polyhedron, as evidence before a proof or a proof of impossibility.</li>
+        <li><b>Applications:</b> approximating a target shape with a small number of prototiles.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Where this draws on my earlier work</h3>
+      <ul class="bul">
+        <li><b>BSc and MSc theses:</b> I derived the Liénard–Wiechert fields of the charges in a heavy-ion collision and computed them numerically. Deriving an expression and then evaluating it with a known limit as the test is what modules B and C do.</li>
+        <li><b>JINR, 2019:</b> I wrote the event-plane analysis for a detector of the MPD experiment in its C++ framework, and traced a wrong resolution to the generator settings and too few events. Here each check has a case where the answer is known, and one where it must fail.</li>
+        <li><b>Six years in software testing:</b> tested, version-controlled code and continuous integration are my daily work, and I use AI assistants the same way there: nothing enters without a check.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="A" class="reveal">
+  <div class="sec-head"><span class="tag">A</span><h2>Four surfaces, each made of copies of one tile</h2></div>
+  <div class="task"><b>Vacancy task (c): methods for geometrically controlled generation of many examples.</b> In [1] a surface is monotileable if it is a union of tiles, each
+    a closed topological disc congruent to one prototile by a rigid motion of space, meeting only along their boundaries. I use the simplest way to produce examples: take a smooth
+    surface that is invariant under a discrete group of rotations and translations, and cut out a fundamental domain of the group with curved edges that the group maps onto each
+    other. The copies of that domain under the group are the tiles. One number $e$ sets the size of the deformation of each surface.</div>
+  <div class="grid2">
+    <div class="card wide">
+      <h3>The tilings in 3D</h3>
+      <div class="controls live-only"><span class="seg" id="A1-s"></span><span class="seg" id="A1-m"><button data-c="one">One tile</button><button data-c="corona">Tile and neighbours</button><button data-c="all" class="on">All tiles</button></span></div>
+      <div id="plot-A1" class="viewer"></div>
+      <p class="note" style="margin-top:8px"><span id="A1-note"></span> Drag to rotate, scroll to zoom. Every tile drawn is the same mesh moved by one rigid motion; colours only tell neighbouring tiles apart.</p>
+    </div>
+    <div class="card wide">
+      <h3>The surfaces and their graphs</h3>
+      <div class="tblwrap"><table id="surf-table"><tr><th>Surface</th><th>edge type [1]</th><th>tiles</th><th>graph of the tiling: V − E + F</th><th>vertices</th><th>χ of the welded mesh</th><th>closed surface</th></tr></table></div>
+      <p class="note" style="margin-top:8px">Edge types in the notation of Section 4 of [1]: the sides listed anticlockwise, $\bar a$ congruent to the reverse of $a$, Greek letters for sides congruent to their own reverse.
+        For the periodic surface the counts are per lattice cell, on the quotient torus.</p>
+    </div>
+    <div class="card">
+      <h3>Definitions</h3>
+      <ul class="bul">
+        <li><b>Periodic surface:</b> the graph $z = e(\cos 2\pi x + \cos 2\pi y) + \tfrac{e}{2}\cos 2\pi x\cos 2\pi y$, invariant under the quarter turns about the vertical axes through $(0,0)$ and $(\tfrac12,\tfrac12)$. The tile lies over a quarter of the lattice cell; $e_0$ = <span data-k="S.e0_plane"></span>.</li>
+<li><b>Octahedral surface:</b> the radial graph $r = 1 + e\,(x^4+y^4+z^4-\tfrac35)$ over the unit directions, invariant under the 24 rotations of the cube. The tile has one corner on a 4-fold axis and two on 3-fold axes; $e_0$ = <span data-k="S.e0_octa"></span>.</li>
+<li><b>Five-fold surface:</b> the radial graph $r = 1 + \tfrac12 z^2 + \tfrac{3}{20} z + e\,\mathrm{Re}\,(x+iy)^5$, invariant under the rotations by $2\pi/5$ about the $z$ axis. The tile runs from pole to pole; $e_0$ = <span data-k="S.e0_lune"></span>.</li>
+<li><b>Torus:</b> a tube of radius $\tfrac25(1 + e\cos 6u + \tfrac45 e\sin 6u\,\sin v)$ about a circle of radius 1, invariant under the six rotations about the $z$ axis and six half turns about horizontal axes. The term with $\sin 6u\,\sin v$ removes the mirror planes; $e_0$ = <span data-k="S.e0_torus"></span>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Method and result</h3>
+      <ul class="bul">
+        <li><b>Tile:</b> the four sides of the unit square are sent to curves in a chart of the surface; sides that the group identifies are the same curve moved by the group element, and the interior is filled by transfinite interpolation [5]. A side can collapse to a point, which gives the three-edge and two-edge tiles.</li>
+        <li><b>Graph:</b> the corners of all tiles are merged where they coincide; the table gives the vertices, edges and faces of each tiling and the number of tiles at each vertex. The octahedral tiling has the graph of the tetrakis hexahedron, the structure that [1] shows for this edge type in its Fig. 9.</li>
+        <li><b>Closure:</b> every tile is meshed, coincident mesh vertices are merged, and every mesh edge is found in exactly two triangles on all four surfaces: the tiles cover a closed surface with no gap. The Euler characteristic of that mesh is the last-but-one column.</li>
+        <li><b>Limit of the method:</b> the global shape of all four is fixed by a symmetry group. [1] notes that such examples are true tileable surfaces with a very simple overall geometry (its Section 2.1, on periodic surfaces). Tiles that are not rigid, and can be surrounded in several ways (Fig. 4 of [1]), are not built here.</li>
+      </ul>
+      <div class="stats" id="stats-A"></div>
+    </div>
+  </div>
+</section>
+
+<section id="B" class="reveal">
+  <div class="sec-head"><span class="tag">B</span><h2>Do the tiles meet with a common tangent plane?</h2></div>
+  <div class="task"><b>Property checked: tangent continuity along the edges.</b> What separates a tileable surface from a polyhedron with congruent faces is that the tiles join
+    to form a regular surface: along a shared edge the two tiles must have the same points and the same surface normal [1]. For each glued side I evaluate the position and the unit normal
+    from the parametrisation of the tile itself at <span data-k="S.samples"></span> points, do the same on the matching side, move the second set by the rigid motion of the neighbour, and compare.</div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Angle between the two normals along each edge</h3>
+      <div class="controls"><span class="seg" id="B1-c"><button data-c="edges" class="on">Tiles as constructed</button><button data-c="control">Control</button></span></div>
+      <div id="plot-B1" class="plot"></div>
+      <p class="note">One line per glued side, <span data-k="S.edges_checked"></span> in all. For the tiles as constructed the largest angle is <span data-k="S.angle"></span>°, the rounding error of the evaluation. In the control it is between <span data-k="S.ctl_min"></span>° and <span data-k="S.ctl_max"></span>°, depending on the surface.</p>
+    </div>
+    <div class="card">
+      <h3>Values</h3>
+      <div class="tblwrap"><table id="edge-table"><tr><th>Surface</th><th>glued sides</th><th>largest gap</th><th>largest angle (°)</th><th>control: gap</th><th>control: angle (°)</th></tr></table></div>
+      <div class="stats" id="stats-B"></div>
+    </div>
+    <div class="card wide">
+      <h3>Method and result</h3>
+      <ul class="bul">
+        <li><b>Control:</b> the prototile is displaced along its own normal by <span data-k="S.bump"></span> $\sin\pi s\,\sin\pi t$ in the parameters $(s,t)$ of the unit square. The displacement vanishes on the boundary, so the edges still coincide (gap <span data-k="S.ctl_gap"></span> at most), but its slope there does not vanish, so the tangent planes of neighbouring copies differ. This is a tiling that is continuous and not tangent-continuous, and the check finds it.</li>
+        <li><b>What this shows:</b> the constructed tiles satisfy the matching condition to rounding error at the sampled points. It is a test of the construction and of the code; that the condition holds exactly follows from the symmetry of each surface, not from the sampling.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="C" class="reveal">
+  <div class="sec-head"><span class="tag">C</span><h2>The curvature each tile must carry</h2></div>
+  <div class="task"><b>Statement verified: Theorem 3 of [1].</b> If a compact twice-differentiable surface of Euler characteristic $\chi$ is tiled by $m$ copies of one tile $T$, the
+    Gauss–Bonnet theorem [3] gives $\int_T K\,dA = 2\pi\chi/m$: the tiles are congruent, so each carries the same share of the total curvature $2\pi\chi$. The shape of the tile can change, the integral cannot.
+    I compute the integral on each prototile in two independent ways and repeat it while the surface is deformed.</div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Convergence of the quadrature</h3>
+      <div id="plot-C1" class="plot"></div>
+      <p class="note">Error of $\int_T K\,dA$ against $2\pi\chi/m$ with Gauss–Legendre quadrature on <span data-k="S.panels"></span> × <span data-k="S.panels"></span> panels of the unit square. With <span data-k="S.order_max"></span> points per direction the largest error over the four surfaces is <span data-k="S.gb_err"></span>.</p>
+    </div>
+    <div class="card">
+      <h3>Deforming the surface</h3>
+      <div class="controls"><span class="seg" id="C2-c"><button data-c="integral" class="on">Integral</button><button data-c="range">Curvature range</button></span></div>
+      <div id="plot-C2" class="plot"></div>
+      <p class="note"><span data-k="S.scan_n"></span> amplitudes from $e = 0$ to $1.5\,e_0$ per surface. The integral stays at $2\pi\chi/m$ within <span data-k="S.gb_scan_err"></span> while the largest and smallest curvature on the tile change. At $e = 0$ the surfaces are a plane, the unit sphere, a smooth surface of revolution and a torus of revolution.</p>
+    </div>
+    <div class="card wide">
+      <h3>Values at $e_0$</h3>
+      <div class="tblwrap"><table id="gb-table"><tr><th>Surface</th><th>m</th><th>χ</th><th>$2\pi\chi/m$</th><th>quadrature</th><th>error</th><th>error, Gauss map</th><th>K on the tile</th></tr></table></div>
+      <p class="note" style="margin-top:8px">For the periodic surface the theorem is applied to the quotient torus, with the four tiles of one lattice cell.</p>
+    </div>
+    <div class="card wide">
+      <h3>Method and result</h3>
+      <ul class="bul">
+        <li><b>Quadrature:</b> $K\,dA = \big[(Y_{ss}\cdot\nu)(Y_{tt}\cdot\nu) - (Y_{st}\cdot\nu)^2\big]/|\nu|^3\,ds\,dt$ with $\nu = Y_s\times Y_t$, from the exact derivatives of the tile $Y(s,t)$ produced by SymPy [7].</li>
+        <li><b>Gauss map:</b> $\int_T K\,dA$ is also the signed area that the unit normals of the tile cover on the sphere [3]. I sum the signed solid angles [6] of the triangles formed by the normals on a 64 × 64 grid. This uses first derivatives only and agrees with $2\pi\chi/m$ within <span data-k="S.gm_err"></span>.</li>
+        <li><b>Result:</b> on all four tiles the two computations agree with the theorem, for tiles on which the curvature changes sign (the table gives its range). The tiles of the torus and of the periodic surface carry zero total curvature although the curvature on them is far from zero.</li>
+        <li><b>What this shows:</b> a numerical confirmation of a proved statement on four examples, and a test that the tiles and the Euler characteristics of module A are consistent. It proves nothing new.</li>
+      </ul>
+      <div class="stats" id="stats-C"></div>
+    </div>
+  </div>
+</section>
+
+<section id="evidence" class="reveal">
+  <div class="sec-head"><span class="tag">✓</span><h2>Evidence, simplifications and references</h2></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Simplifications</h3>
+      <ul class="bul">
+        <li>No theorem is proved; tasks (a) and (b) of the call are not attempted.</li>
+        <li>All four surfaces are invariant under a symmetry group chosen in advance, so their tiles are found by construction and not by solving the matching conditions.</li>
+        <li>The surfaces are analytic, smoother than the tangent continuity that [1] requires.</li>
+        <li>I did not check whether the tiles are of finite edge type in the sense of Definition 7 of [1]; the edge types quoted describe how the sides are glued in these tilings.</li>
+        <li>The constructions are mine and follow the definitions of [1]; they are not reproductions of its figures.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Reproduce</h3>
+<pre>python -m venv .venv && .venv/bin/pip install -e . pytest
+cd scripts
+../.venv/bin/python run_moduleA.py    # surfaces, tiling graphs, meshes
+../.venv/bin/python run_moduleB.py    # edges: gaps and normals, control
+../.venv/bin/python run_moduleC.py    # Gauss–Bonnet count
+../.venv/bin/python plots.py && ../.venv/bin/python build_site.py
+../.venv/bin/pytest ../tests           # everything above runs in about a minute</pre>
+      <div class="evidence"><a href="REPO" target="_blank" rel="noopener">Repository</a><a href="REPO/tree/main/src/tileable" target="_blank" rel="noopener">src/tileable (library)</a><a href="REPO/blob/main/src/tileable/examples.py" target="_blank" rel="noopener">examples.py</a><a href="REPO/blob/main/src/tileable/geometry.py" target="_blank" rel="noopener">geometry.py</a><a href="REPO/blob/main/src/tileable/checks.py" target="_blank" rel="noopener">checks.py</a><a href="REPO/tree/main/tests" target="_blank" rel="noopener">tests</a></div>
+      <h3 style="margin-top:16px">Publication figures (PDF)</h3>
+      <div class="figlist" id="figlist"></div>
+    </div>
+    <div class="card wide">
+      <h3>References</h3>
+      <ol class="note" style="padding-left:20px;margin:0">
+        <li>D. Brander, J. Gravesen, "Tileable surfaces", Adv. Geom. 26(2), 181–195 (2026), <a href="https://doi.org/10.1515/advgeom-2026-0004">doi:10.1515/advgeom-2026-0004</a>, <a href="https://arxiv.org/abs/2507.11281">arXiv:2507.11281</a>. Theorem, section and figure numbers refer to arXiv version 2.</li>
+        <li><a href="https://people.compute.dtu.dk/dbra/TileableProject.html">Project page of the DFF project Smooth Tileable Surfaces</a>, with its two motivating questions.</li>
+        <li>M. P. do Carmo, <i>Differential Geometry of Curves and Surfaces</i>, Prentice-Hall (1976): Gauss map, Gauss curvature and the Gauss–Bonnet theorem.</li>
+        <li>B. Grünbaum, G. C. Shephard, <i>Tilings and Patterns</i>, W. H. Freeman (1987): tilings of the plane and their symmetry groups.</li>
+        <li>W. J. Gordon, C. A. Hall, "Construction of curvilinear co-ordinate systems and applications to mesh generation", Int. J. Numer. Methods Eng. 7, 461 (1973): transfinite interpolation.</li>
+        <li>A. Van Oosterom, J. Strackee, "The solid angle of a plane triangle", IEEE Trans. Biomed. Eng. BME-30, 125 (1983).</li>
+        <li>A. Meurer et al., "SymPy: symbolic computing in Python", PeerJ Comput. Sci. 3, e103 (2017).</li>
+      </ol>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">Prepared by Alejandro Guirado as a work sample for the application to the
+  <a href="https://efzu.fa.em2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/8647/" target="_blank" rel="noopener">PhD scholarship in Mathematics at DTU Compute</a> (job 8647).
+  Educational results from simplified tools, not results of any research group. This page is not affiliated with DTU.</div></footer>
+
+<script>
+const REPO = "https://github.com/AlejandroGuiradoMexa/tileable-surfaces-sample";
+document.querySelectorAll('a[href^="REPO"]').forEach(a => a.href = a.getAttribute("href").replace("REPO", REPO));
+const root = document.documentElement;
+try { const t = localStorage.getItem("theme"); if (t) root.dataset.theme = t; } catch (e) {}
+document.getElementById("theme").onclick = () => {
+  const dark = getComputedStyle(root).getPropertyValue("--bg").trim() === "#0b0f19";
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+  if (window.redraw) window.redraw();
+};
+const css = v => getComputedStyle(root).getPropertyValue(v).trim();
+function layout(extra = {}) {
+  const base = {
+    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+    font: { family: "Inter, sans-serif", color: css("--text"), size: 12 },
+    margin: { l: 60, r: 14, t: 10, b: 46 },
+    legend: { orientation: "h", y: 1.14, x: 0, font: { size: 11 } },
+  };
+  const ax = a => Object.assign({ gridcolor: css("--grid"), zerolinecolor: css("--grid"), linecolor: css("--border") }, a && a.type === "log" ? { dtick: 1 } : {}, a || {});
+  const out = Object.assign(base, extra, { xaxis: ax(extra.xaxis), yaxis: ax(extra.yaxis), legend: Object.assign(base.legend, extra.legend || {}) });
+  if (extra.yaxis2) out.yaxis2 = ax(extra.yaxis2);
+  return out;
+}
+const S = { style: "web", layout, cfg: { displayModeBar: false, responsive: true }, get col() {
+  return { data: css("--text"), c1: css("--accent"), c2: css("--accent-2"), c3: css("--accent-3"), c4: css("--accent-4"), muted: css("--muted") }; } };
+document.querySelectorAll("#layout button[data-href]").forEach(b => b.onclick = () => { location.href = b.dataset.href + location.search + location.hash; });
+</script>
+<script src="page.js"></script>
+</body>
+</html>
