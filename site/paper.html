@@ -119,6 +119,9 @@ table.bt { border-top: 1.4px solid var(--rule); border-bottom: 1.4px solid var(-
 table.bt th { font-weight: 400; font-style: italic; text-align: left; padding: 5px 8px; border-bottom: .8px solid var(--rule); }
 table.bt td { padding: 4px 8px; }
 table.bt td.num, table.bt th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#cmp-table td.num, #cmp-table th.num { text-align: left; white-space: normal; }
+#cmp-table td:nth-child(1) { width: 34%; } #cmp-table td:nth-child(2) { width: 28%; }
+#cmp-table td { min-width: 100px; vertical-align: top; }
 .tcap { font-size: 14.5px; margin: 6px 0 8px; counter-increment: tab; }
 .tcap::before { content: "Table " counter(tab) ": "; font-weight: 700; }
 /* Result statistics as a compact ruled table */
